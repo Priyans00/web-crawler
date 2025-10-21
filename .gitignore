@@ -1,0 +1,51 @@
+# Compiled executables
+crawler
+crawler.exe
+*.out
+*.app
+
+# Object files
+*.o
+*.obj
+*.lo
+*.slo
+
+# Build directory
+build/
+*.dSYM/
+data/
+# Data files (optional - uncomment if you don't want to track downloaded data)
+# data/pages/*.html
+# data/links/*.txt
+
+# Editor and IDE files
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+
+# Dependency directories (if using package managers)
+lib/
+vendor/
+
+# Core dumps
+core
+core.*
+vgcore.*
+
+# Valgrind output
+*.valgrind
+valgrind-*.log
+
+# Debug files
+*.dSYM/
+*.su
+*.idb
+*.pdb
+
+# Temporary files
+*.tmp
+*.temp
+*.log
