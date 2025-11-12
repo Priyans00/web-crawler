@@ -1,11 +1,121 @@
-// report.c - Crawl statistics and reporting
+// io.c - I/O operations (storage and reporting)
 
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <sys/stat.h>
+#include <sys/types.h>
+#include <errno.h>
 #include <time.h>
-#include "../include/report.h"
-#include "../include/utils.h"
+#ifdef _WIN32
+#include <direct.h>
+#define mkdir(path, mode) _mkdir(path)
+#endif
+#include "../include/io.h"
+#include "../include/common.h"
+
+/* ============================================ */
+/*           STORAGE IMPLEMENTATION             */
+/* ============================================ */
+
+static char *output_directory = NULL;
+static int file_counter = 0;
+
+int init_storage(const char *output_dir) {
+    printf("[STORAGE] Initializing storage system...\n");
+    printf("[STORAGE] Output directory: %s\n", output_dir ? output_dir : "./data/pages");
+    
+    const char *dir = output_dir ? output_dir : "./data/pages";
+    
+    struct stat st = {0};
+    if (stat(dir, &st) == -1) {
+        printf("[STORAGE] Creating directory: %s\n", dir);
+        
+        char parent_dir[512];
+        strncpy(parent_dir, dir, sizeof(parent_dir) - 1);
+        parent_dir[sizeof(parent_dir) - 1] = '\0';
+        
+        char *last_slash = strrchr(parent_dir, '/');
+        if (!last_slash) {
+            last_slash = strrchr(parent_dir, '\\');
+        }
+        
+        if (last_slash) {
+            *last_slash = '\0';
+            if (stat(parent_dir, &st) == -1) {
+                mkdir(parent_dir, 0755);
+            }
+        }
+        
+        if (mkdir(dir, 0755) != 0 && errno != EEXIST) {
+            fprintf(stderr, "Error: Failed to create directory %s: %s\n", dir, strerror(errno));
+            return -1;
+        }
+    }
+    
+    output_directory = str_duplicate(dir);
+    if (!output_directory) {
+        fprintf(stderr, "Error: Failed to duplicate output directory string\n");
+        return -1;
+    }
+    
+    file_counter = 0;
+    printf("[STORAGE] Storage system initialized successfully\n");
+    return 0;
+}
+
+int store_content(const char *url, const char *content, size_t size) {
+    printf("[STORAGE] Storing page: %s (%zu bytes)\n", url, size);
+    
+    if (!output_directory) {
+        fprintf(stderr, "Error: Storage not initialized\n");
+        return -1;
+    }
+    
+    /* Generate filename */
+    char filename[1024];
+    char *safe_name = url_to_filename(url);
+    if (safe_name) {
+        snprintf(filename, sizeof(filename), "%s/%s", output_directory, safe_name);
+        free(safe_name);
+    } else {
+        /* Fallback to numbered files */
+        snprintf(filename, sizeof(filename), "%s/page_%04d.html", output_directory, file_counter++);
+    }
+    
+    /* Write to file */
+    FILE *fp = fopen(filename, "wb");
+    if (!fp) {
+        fprintf(stderr, "Error: Failed to open file %s for writing: %s\n", filename, strerror(errno));
+        return -1;
+    }
+    
+    size_t written = fwrite(content, 1, size, fp);
+    fclose(fp);
+    
+    if (written != size) {
+        fprintf(stderr, "Error: Failed to write complete content to file\n");
+        return -1;
+    }
+    
+    printf("[STORAGE] Successfully stored to: %s\n", filename);
+    return 0;
+}
+
+void cleanup_storage(void) {
+    printf("[STORAGE] Cleaning up storage system...\n");
+    
+    if (output_directory) {
+        free(output_directory);
+        output_directory = NULL;
+    }
+    
+    printf("[STORAGE] Storage system cleaned up\n");
+}
+
+/* ============================================ */
+/*           REPORTING IMPLEMENTATION           */
+/* ============================================ */
 
 static CrawlStats stats = {0};
 
@@ -33,25 +143,16 @@ void stats_links_filtered(int count) {
     stats.links_filtered += count;
 }
 
-/**
- * Get current statistics
- */
 CrawlStats* get_stats(void) {
     return &stats;
 }
 
-/**
- * Print real-time progress update
- */
 void print_progress(void) {
     double mb = stats.bytes_downloaded / (1024.0 * 1024.0);
     printf("  [PROGRESS] Pages: %d | Failed: %d | Links: %d | Downloaded: %.2f MB\n",
            stats.pages_crawled, stats.pages_failed, stats.links_extracted, mb);
 }
 
-/**
- * Format time duration
- */
 static void format_duration(time_t seconds, char *buffer, size_t size) {
     int hours = seconds / 3600;
     int minutes = (seconds % 3600) / 60;
@@ -66,9 +167,6 @@ static void format_duration(time_t seconds, char *buffer, size_t size) {
     }
 }
 
-/**
- * Print summary to console
- */
 void print_summary(void) {
     stats.end_time = time(NULL);
     time_t duration = stats.end_time - stats.start_time;
@@ -103,9 +201,6 @@ void print_summary(void) {
     printf("\n");
 }
 
-/**
- * Generate and save final summary report
- */
 int save_summary_report(const char *filename) {
     FILE *fp = fopen(filename, "w");
     if (!fp) {
@@ -159,9 +254,6 @@ int save_summary_report(const char *filename) {
     return 0;
 }
 
-/**
- * Cleanup statistics
- */
 void cleanup_stats(void) {
     if (stats.seed_url) {
         free(stats.seed_url);

@@ -21,25 +21,21 @@ DATA_DIR = data
 
 # Source files
 SOURCES = $(SRC_DIR)/main.c \
-          $(SRC_DIR)/fetch.c \
-          $(SRC_DIR)/parse.c \
-          $(SRC_DIR)/frontier.c \
-          $(SRC_DIR)/visited.c \
-          $(SRC_DIR)/storage.c \
-          $(SRC_DIR)/linkgraph.c \
-          $(SRC_DIR)/utils.c \
-          $(SRC_DIR)/report.c
+          $(SRC_DIR)/common.c \
+          $(SRC_DIR)/core.c \
+          $(SRC_DIR)/state.c \
+          $(SRC_DIR)/http.c \
+          $(SRC_DIR)/io.c \
+          $(SRC_DIR)/robots.c
 
 # Object files (in build directory)
 OBJECTS = $(BUILD_DIR)/main.o \
-          $(BUILD_DIR)/fetch.o \
-          $(BUILD_DIR)/parse.o \
-          $(BUILD_DIR)/frontier.o \
-          $(BUILD_DIR)/visited.o \
-          $(BUILD_DIR)/storage.o \
-          $(BUILD_DIR)/linkgraph.o \
-          $(BUILD_DIR)/utils.o \
-          $(BUILD_DIR)/report.o
+          $(BUILD_DIR)/common.o \
+          $(BUILD_DIR)/core.o \
+          $(BUILD_DIR)/state.o \
+          $(BUILD_DIR)/http.o \
+          $(BUILD_DIR)/io.o \
+          $(BUILD_DIR)/robots.o
 
 # Target executable
 TARGET = crawler
@@ -49,9 +45,7 @@ all: directories $(TARGET)
 
 # Create necessary directories
 directories:
-	@mkdir -p $(BUILD_DIR)
-	@mkdir -p $(DATA_DIR)/pages
-	@mkdir -p $(DATA_DIR)/links
+	@mkdir -p $(BUILD_DIR) $(DATA_DIR)/pages $(DATA_DIR)/links 2>/dev/null || true
 
 # Link object files to create executable
 $(TARGET): $(OBJECTS)
@@ -65,38 +59,31 @@ $(BUILD_DIR)/%.o: $(SRC_DIR)/%.c
 	$(CC) $(ALL_CFLAGS) -c $< -o $@
 
 # Dependencies (headers)
-$(BUILD_DIR)/main.o: $(INCLUDE_DIR)/crawler.h $(INCLUDE_DIR)/fetch.h $(INCLUDE_DIR)/parse.h \
-                     $(INCLUDE_DIR)/frontier.h $(INCLUDE_DIR)/visited.h $(INCLUDE_DIR)/storage.h \
-                     $(INCLUDE_DIR)/linkgraph.h $(INCLUDE_DIR)/utils.h $(INCLUDE_DIR)/report.h
+$(BUILD_DIR)/main.o: $(INCLUDE_DIR)/common.h $(INCLUDE_DIR)/core.h $(INCLUDE_DIR)/http.h \
+                     $(INCLUDE_DIR)/state.h $(INCLUDE_DIR)/io.h $(INCLUDE_DIR)/robots.h
 
-$(BUILD_DIR)/fetch.o: $(INCLUDE_DIR)/fetch.h
+$(BUILD_DIR)/common.o: $(INCLUDE_DIR)/common.h
 
-$(BUILD_DIR)/parse.o: $(INCLUDE_DIR)/parse.h $(INCLUDE_DIR)/utils.h
+$(BUILD_DIR)/core.o: $(INCLUDE_DIR)/core.h $(INCLUDE_DIR)/common.h
 
-$(BUILD_DIR)/frontier.o: $(INCLUDE_DIR)/frontier.h $(INCLUDE_DIR)/crawler.h $(INCLUDE_DIR)/utils.h
+$(BUILD_DIR)/state.o: $(INCLUDE_DIR)/state.h $(INCLUDE_DIR)/core.h $(INCLUDE_DIR)/common.h
 
-$(BUILD_DIR)/visited.o: $(INCLUDE_DIR)/visited.h $(INCLUDE_DIR)/utils.h
+$(BUILD_DIR)/http.o: $(INCLUDE_DIR)/http.h $(INCLUDE_DIR)/common.h
 
-$(BUILD_DIR)/storage.o: $(INCLUDE_DIR)/storage.h $(INCLUDE_DIR)/utils.h
+$(BUILD_DIR)/io.o: $(INCLUDE_DIR)/io.h $(INCLUDE_DIR)/common.h
 
-$(BUILD_DIR)/linkgraph.o: $(INCLUDE_DIR)/linkgraph.h $(INCLUDE_DIR)/crawler.h $(INCLUDE_DIR)/utils.h
-
-$(BUILD_DIR)/utils.o: $(INCLUDE_DIR)/utils.h
-
-$(BUILD_DIR)/report.o: $(INCLUDE_DIR)/report.h $(INCLUDE_DIR)/utils.h
+$(BUILD_DIR)/robots.o: $(INCLUDE_DIR)/robots.h $(INCLUDE_DIR)/common.h
 
 # Clean build artifacts
 clean:
 	@echo "Cleaning build artifacts..."
-	rm -rf $(BUILD_DIR)
-	rm -f $(TARGET)
+	@rm -rf $(BUILD_DIR) $(TARGET) $(TARGET).exe
 	@echo "Clean complete"
 
 # Clean everything including data
 cleanall: clean
 	@echo "Cleaning data..."
-	rm -rf $(DATA_DIR)/pages/*
-	rm -rf $(DATA_DIR)/links/*
+	@rm -f $(DATA_DIR)/pages/* $(DATA_DIR)/links/*
 	@echo "Clean all complete"
 
 # Run the crawler with default URL

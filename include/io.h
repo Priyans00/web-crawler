@@ -1,11 +1,46 @@
-// report.h - Crawl statistics
+// io.h - I/O operations (storage and reporting)
 
-#ifndef REPORT_H
-#define REPORT_H
+#ifndef IO_H
+#define IO_H
 
 #include <time.h>
 #include <stdbool.h>
+#include <stddef.h>
 
+/* ============================================ */
+/*           PAGE STORAGE                       */
+/* ============================================ */
+
+/**
+ * Initialize the storage system
+ * 
+ * @param output_dir Directory to store downloaded pages
+ * @return 0 on success, -1 on failure
+ */
+int init_storage(const char *output_dir);
+
+/**
+ * Store page content to disk
+ * 
+ * @param url The URL of the page (used for filename generation)
+ * @param content The page content to store
+ * @param size Size of the content in bytes
+ * @return 0 on success, -1 on failure
+ */
+int store_content(const char *url, const char *content, size_t size);
+
+/**
+ * Cleanup storage system
+ */
+void cleanup_storage(void);
+
+/* ============================================ */
+/*           CRAWL STATISTICS & REPORTING       */
+/* ============================================ */
+
+/**
+ * Crawl statistics structure
+ */
 typedef struct {
     int pages_crawled;
     int pages_failed;
@@ -17,6 +52,12 @@ typedef struct {
     char *seed_url;
 } CrawlStats;
 
+/**
+ * Initialize statistics tracking
+ * 
+ * @param seed_url The initial URL being crawled
+ * @return 0 on success, -1 on failure
+ */
 int init_stats(const char *seed_url);
 
 /**
@@ -75,4 +116,4 @@ void print_summary(void);
  */
 void cleanup_stats(void);
 
-#endif /* REPORT_H */
+#endif /* IO_H */

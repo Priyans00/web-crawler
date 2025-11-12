@@ -12,15 +12,12 @@
     #define sleep_ms(ms) usleep((ms) * 1000)
 #endif
 
-#include "../include/crawler.h"
-#include "../include/fetch.h"
-#include "../include/parse.h"
-#include "../include/frontier.h"
-#include "../include/visited.h"
-#include "../include/storage.h"
-#include "../include/linkgraph.h"
-#include "../include/utils.h"
-#include "../include/report.h"
+#include "../include/common.h"
+#include "../include/core.h"
+#include "../include/http.h"
+#include "../include/state.h"
+#include "../include/io.h"
+#include "../include/robots.h"
 
 CrawlSettings* create_default_settings(void) {
     CrawlSettings *settings = (CrawlSettings *)malloc(sizeof(CrawlSettings));

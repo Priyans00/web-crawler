@@ -4,7 +4,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include "../include/robots.h"
-#include "../include/utils.h"
+#include "../include/common.h"
 
 int init_robots(void) {
     printf("[ROBOTS] Initializing robots.txt handler... (STUB)\n");

@@ -1,4 +1,4 @@
-// utils.c - URL and string utilities
+// common.c - URL and string utilities
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -6,7 +6,7 @@
 #include <ctype.h>
 #include <libxml/uri.h>
 #include <libxml/tree.h>
-#include "../include/utils.h"
+#include "../include/common.h"
 
 char* str_duplicate(const char *str) {
     if (!str) {
