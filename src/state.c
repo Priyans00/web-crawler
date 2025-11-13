@@ -1,14 +1,8 @@
-// state.c - Crawler state management (frontier queue and visited tracking)
-
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include "../include/state.h"
 #include "../include/common.h"
-
-/* ============================================ */
-/*           FRONTIER IMPLEMENTATION            */
-/* ============================================ */
 
 static URLNode *frontier_head = NULL;
 static URLNode *frontier_tail = NULL;
@@ -113,10 +107,6 @@ void cleanup_frontier(void) {
     printf("[FRONTIER] Frontier cleaned up\n");
 }
 
-/* ============================================ */
-/*           VISITED SET IMPLEMENTATION         */
-/* ============================================ */
-
 typedef struct HashNode {
     char *url;
     struct HashNode *next;
@@ -160,17 +150,15 @@ int mark_visited(const char *url) {
     
     unsigned long index = hash_function(url);
     
-    /* Check if already exists */
     HashNode *current = hash_table[index];
     while (current) {
         if (strcmp(current->url, url) == 0) {
             printf("[VISITED] URL already marked as visited\n");
-            return 0; /* Already visited */
+            return 0;
         }
         current = current->next;
     }
     
-    /* Add new entry */
     HashNode *node = (HashNode *)malloc(sizeof(HashNode));
     if (!node) {
         fprintf(stderr, "Error: Failed to allocate HashNode\n");

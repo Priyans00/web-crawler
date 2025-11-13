@@ -1,8 +1,7 @@
-// http.c - HTTP fetching and HTML parsing
-
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <ctype.h>
 #include <curl/curl.h>
 #include <libxml/HTMLparser.h>
 #include <libxml/xpath.h>
@@ -11,10 +10,6 @@
 #include "../include/common.h"
 
 #define INITIAL_LINK_CAPACITY 50
-
-/* ============================================ */
-/*           HTTP FETCHING IMPLEMENTATION       */
-/* ============================================ */
 
 static size_t write_callback(void *ptr, size_t size, size_t nmemb, void *userdata) {
     size_t realsize = size * nmemb;
@@ -119,10 +114,6 @@ void free_page_data(PageData *page) {
         free(page);
     }
 }
-
-/* ============================================ */
-/*           HTML PARSING IMPLEMENTATION        */
-/* ============================================ */
 
 int init_parser(void) {
     printf("[PARSE] Initializing libxml2 parser...\n");
@@ -245,3 +236,54 @@ void free_link_list(LinkList *list) {
         free(list);
     }
 }
+
+int count_word_in_text(const char *html, const char *word) {
+    if (!html || !word || strlen(word) == 0) {
+        return 0;
+    }
+    
+    int count = 0;
+    size_t word_len = strlen(word);
+    
+    char *lower_word = (char *)malloc(word_len + 1);
+    if (!lower_word) {
+        return 0;
+    }
+    
+    for (size_t i = 0; i < word_len; i++) {
+        lower_word[i] = tolower((unsigned char)word[i]);
+    }
+    lower_word[word_len] = '\0';
+    
+    size_t html_len = strlen(html);
+    char *lower_html = (char *)malloc(html_len + 1);
+    if (!lower_html) {
+        free(lower_word);
+        return 0;
+    }
+    
+    for (size_t i = 0; i < html_len; i++) {
+        lower_html[i] = tolower((unsigned char)html[i]);
+    }
+    lower_html[html_len] = '\0';
+    
+    const char *ptr = lower_html;
+    while ((ptr = strstr(ptr, lower_word)) != NULL) {
+        size_t pos = ptr - lower_html;
+        
+        int is_word_boundary_before = (pos == 0) || !isalnum((unsigned char)lower_html[pos - 1]);
+        int is_word_boundary_after = (pos + word_len >= html_len) || !isalnum((unsigned char)lower_html[pos + word_len]);
+        
+        if (is_word_boundary_before && is_word_boundary_after) {
+            count++;
+        }
+        
+        ptr++;
+    }
+    
+    free(lower_word);
+    free(lower_html);
+    
+    return count;
+}
+

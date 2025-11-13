@@ -1,5 +1,3 @@
-// common.c - URL and string utilities
-
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -71,12 +69,10 @@ char* normalize_url(const char *base_url, const char *url) {
         return dup;
     }
     
-    /* If no base URL, can't resolve relative URL */
     if (!base_url || !is_valid_url(base_url)) {
         return NULL;
     }
     
-    /* Use libxml2's URI resolution */
     xmlChar *resolved = xmlBuildURI((xmlChar *)url, (xmlChar *)base_url);
     if (!resolved) {
         return NULL;
@@ -85,7 +81,6 @@ char* normalize_url(const char *base_url, const char *url) {
     char *result = str_duplicate((char *)resolved);
     xmlFree(resolved);
     
-    /* Remove fragment if present */
     if (result) {
         char *fragment = strchr(result, '#');
         if (fragment) {
@@ -96,9 +91,6 @@ char* normalize_url(const char *base_url, const char *url) {
     return result;
 }
 
-/**
- * Extract domain from URL
- */
 char* extract_domain(const char *url) {
     if (!url || !is_valid_url(url)) {
         return NULL;
@@ -118,21 +110,16 @@ char* extract_domain(const char *url) {
     return domain;
 }
 
-/**
- * Create a filename from a URL for storage
- */
 char* url_to_filename(const char *url) {
     if (!url) {
         return NULL;
     }
     
-    /* Create a safe filename by replacing special characters */
     char *filename = str_duplicate(url);
     if (!filename) {
         return NULL;
     }
     
-    /* Replace protocol separator */
     char *ptr = filename;
     while (*ptr) {
         if (*ptr == ':' || *ptr == '/' || *ptr == '\\' || 
@@ -143,12 +130,10 @@ char* url_to_filename(const char *url) {
         ptr++;
     }
     
-    /* Truncate if too long */
     if (strlen(filename) > 200) {
         filename[200] = '\0';
     }
     
-    /* Append .html extension */
     char *result = (char *)malloc(strlen(filename) + 6);
     if (result) {
         sprintf(result, "%s.html", filename);

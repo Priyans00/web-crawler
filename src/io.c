@@ -1,5 +1,3 @@
-// io.c - I/O operations (storage and reporting)
-
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -13,10 +11,6 @@
 #endif
 #include "../include/io.h"
 #include "../include/common.h"
-
-/* ============================================ */
-/*           STORAGE IMPLEMENTATION             */
-/* ============================================ */
 
 static char *output_directory = NULL;
 static int file_counter = 0;
@@ -72,18 +66,15 @@ int store_content(const char *url, const char *content, size_t size) {
         return -1;
     }
     
-    /* Generate filename */
     char filename[1024];
     char *safe_name = url_to_filename(url);
     if (safe_name) {
         snprintf(filename, sizeof(filename), "%s/%s", output_directory, safe_name);
         free(safe_name);
     } else {
-        /* Fallback to numbered files */
         snprintf(filename, sizeof(filename), "%s/page_%04d.html", output_directory, file_counter++);
     }
     
-    /* Write to file */
     FILE *fp = fopen(filename, "wb");
     if (!fp) {
         fprintf(stderr, "Error: Failed to open file %s for writing: %s\n", filename, strerror(errno));
@@ -113,16 +104,13 @@ void cleanup_storage(void) {
     printf("[STORAGE] Storage system cleaned up\n");
 }
 
-/* ============================================ */
-/*           REPORTING IMPLEMENTATION           */
-/* ============================================ */
-
 static CrawlStats stats = {0};
 
 int init_stats(const char *seed_url) {
     memset(&stats, 0, sizeof(CrawlStats));
     stats.seed_url = str_duplicate(seed_url);
     stats.start_time = time(NULL);
+    stats.word_count = 0;
     return 0;
 }
 
@@ -141,6 +129,10 @@ void stats_links_extracted(int count) {
 
 void stats_links_filtered(int count) {
     stats.links_filtered += count;
+}
+
+void stats_word_found(int count) {
+    stats.word_count += count;
 }
 
 CrawlStats* get_stats(void) {

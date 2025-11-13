@@ -1,5 +1,3 @@
-// main.c - Web crawler entry point
-
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -32,24 +30,20 @@ CrawlSettings* create_default_settings(void) {
     settings->respect_robots = true;
     settings->user_agent = str_duplicate("WebCrawler/1.0 (Educational)");
     settings->output_dir = str_duplicate("./data/pages");
+    settings->search_word = NULL;
     
     return settings;
 }
 
-/**
- * Free crawler settings
- */
 void free_settings(CrawlSettings *settings) {
     if (settings) {
         if (settings->user_agent) free(settings->user_agent);
         if (settings->output_dir) free(settings->output_dir);
+        if (settings->search_word) free(settings->search_word);
         free(settings);
     }
 }
 
-/**
- * Initialize crawler with given settings
- */
 int initialize_crawler(CrawlSettings *settings) {
     printf("\n");
     printf("================================================================\n");
@@ -60,6 +54,9 @@ int initialize_crawler(CrawlSettings *settings) {
     printf("  Request Delay   : %-40d ms\n", settings->delay_ms);
     printf("  User Agent      : %-43s\n", settings->user_agent ? settings->user_agent : "N/A");
     printf("  Output Dir      : %-43s\n", settings->output_dir);
+    if (settings->search_word) {
+        printf("  Search Word     : %-43s\n", settings->search_word);
+    }
     printf("================================================================\n");
     printf("\n");
     
@@ -97,9 +94,6 @@ int initialize_crawler(CrawlSettings *settings) {
     return 0;
 }
 
-/**
- * Main crawl loop - orchestrates the crawling process
- */
 void crawl(const char *seed_url, CrawlSettings *settings) {
     printf("\n");
     printf("================================================================\n");
@@ -166,6 +160,14 @@ void crawl(const char *seed_url, CrawlSettings *settings) {
             printf("  [OK] Content saved\n");
         }
         
+        if (settings->search_word) {
+            int word_occurrences = count_word_in_text(page->data, settings->search_word);
+            if (word_occurrences > 0) {
+                printf("  [SEARCH] Found '%s' %d times on this page\n", settings->search_word, word_occurrences);
+                stats_word_found(word_occurrences);
+            }
+        }
+        
         LinkList *links = parse_page(page->data, current_url);
         if (links) {
             printf("  [OK] Extracted %d links\n", links->count);
@@ -215,15 +217,16 @@ void crawl(const char *seed_url, CrawlSettings *settings) {
     printf("  Total Visited   : %-43d\n", visited_count());
     printf("  Frontier Size   : %-43d\n", frontier_size());
     printf("  Link Graph      : %-40d edges\n", link_graph_size());
+    if (settings->search_word) {
+        CrawlStats *stats = get_stats();
+        printf("  Word Count      : '%s' found %d times\n", settings->search_word, stats->word_count);
+    }
     printf("================================================================\n");
     
     /* Print detailed summary */
     print_summary();
 }
 
-/**
- * Cleanup and free all resources
- */
 void cleanup(void) {
     printf("\n[CLEANUP] Cleaning up all modules...\n");
     
@@ -238,9 +241,6 @@ void cleanup(void) {
     printf("[CLEANUP] Cleanup complete\n");
 }
 
-/**
- * Main entry point
- */
 int main(int argc, char *argv[]) {
     printf("\n");
     printf("========================================\n");
@@ -249,20 +249,30 @@ int main(int argc, char *argv[]) {
     printf("========================================\n");
     printf("\n");
     
-    /* Get seed URL from command line or use default */
-    const char *seed_url = "http://example.com";
-    if (argc > 1) {
-        seed_url = argv[1];
-    } else {
-        printf("Usage: %s <seed_url>\n", argv[0]);
-        printf("Using default seed URL: %s\n\n", seed_url);
+    if (argc < 2) {
+        printf("Usage: %s <seed_url> [search_word]\n", argv[0]);
+        printf("  seed_url    : The starting URL for crawling\n");
+        printf("  search_word : (Optional) Word to search for in pages\n");
+        printf("\nExample: %s http://example.com postoffice\n", argv[0]);
+        return 1;
     }
     
-    /* Create crawler settings */
+    const char *seed_url = argv[1];
+    const char *search_word = (argc > 2) ? argv[2] : NULL;
+    
     CrawlSettings *settings = create_default_settings();
     if (!settings) {
         fprintf(stderr, "Failed to create crawler settings\n");
         return 1;
+    }
+    
+    if (search_word) {
+        settings->search_word = str_duplicate(search_word);
+        if (!settings->search_word) {
+            fprintf(stderr, "Failed to allocate search word\n");
+            free_settings(settings);
+            return 1;
+        }
     }
     
     if (initialize_crawler(settings) != 0) {
@@ -271,16 +281,13 @@ int main(int argc, char *argv[]) {
         return 1;
     }
     
-    /* Start crawling */
     crawl(seed_url, settings);
     
-    /* Save outputs */
     printf("\n[OUTPUT] Saving results...\n");
     save_link_graph("./data/links/linkgraph.txt");
     save_summary_report("./data/links/summary_report.txt");
     printf("[OUTPUT] All results saved\n");
     
-    /* Cleanup */
     cleanup();
     free_settings(settings);
     
